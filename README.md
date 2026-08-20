@@ -35,7 +35,7 @@ Two PDA chains hang off the same wallet: one inside our program (the vault itsel
 inside a program we don't control (the registration record). Nothing links those two chains
 on-chain except that they share a `user` key.
 
-![Vault architecture](assets/vault-architecture.png)
+![Vault lifecycle](assets/vault-lifecycle.png)
 
 *Every account traces back to the same `user` key, but only the left branch is owned by this
 program; the right branch belongs to the registration program and only exists because
@@ -55,7 +55,7 @@ program; the right branch belongs to the registration program and only exists be
 Read left to right — this is the order a user actually calls these in. The balance under each
 step is `vault`'s SOL after that instruction lands.
 
-![Vault lifecycle](assets/vault-lifecycle.png)
+![Vault architecture](assets/vault-architecture.png)
 
 Steps 1, 2 and 4 only ever move lamports. Step 3 does that **and** reaches across to a program
 we don't own — the only place in this program where a second program's state is created.
