@@ -6,8 +6,8 @@ skip_local_validator = true
 resolution = true
 skip-lint = false
 
-[programs.localnet]
-pre_req_vault = "DBoobRVqT7PaAhq8obqo95723CHyWvcCLRUKvQ5wYWE4"
+[programs.devnet]
+pre_req_vault = "BFRqnc1bUMJVc3wgPfsuVn1zZA56K6ysbdFme4Yvb3SG"
 
 [provider]
 cluster = "devnet"
