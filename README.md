@@ -35,24 +35,7 @@ Two PDA chains hang off the same wallet: one inside our program (the vault itsel
 inside a program we don't control (the registration record). Nothing links those two chains
 on-chain except that they share a `user` key.
 
-```mermaid
-flowchart LR
-    user["user<br/>Signer / wallet<br/>root of every seed below"]
-
-    subgraph vaultProgram["pre_req_vault program (ours)"]
-        direction TB
-        vaultState["vault_state<br/>seeds: state + user<br/>vault_bump, state_bump<br/>owner: pre_req_vault"]
-        vault["vault<br/>seeds: vault + vault_state<br/>◎ holds the deposited SOL<br/>owner: System Program"]
-        vaultState --> vault
-    end
-
-    subgraph regProgram["registration program (external)"]
-        appAccount["application_account<br/>seeds: prereqs + user<br/>user, bump, pre_req_ts,<br/>pre_req_rs, github<br/>owner: registration program"]
-    end
-
-    user -->|"derives (initialize)"| vaultState
-    user -.->|"derives, cross-program<br/>created by withdraw's CPI"| appAccount
-```
+![Vault architecture](assets/vault-architecture.png)
 
 *Every account traces back to the same `user` key, but only the left branch is owned by this
 program; the right branch belongs to the registration program and only exists because
@@ -64,7 +47,7 @@ program; the right branch belongs to the registration program and only exists be
 |---|---|---|---|
 | `initialize` | `()` | user, vault_state (init), vault, system_program | Creates `vault_state`, stores `vault_bump` / `state_bump`. `vault` is only derived here, not funded. |
 | `deposit` | `(amount: u64)` | user, vault, vault_state, system_program | Plain System transfer, `user → vault`. User signs directly — no PDA signature needed. |
-| `withdraw` | `(amount: u64, github: String)` | user, vault, vault_state, application_account, application_program, system_program | Transfers `vault → user`, PDA-signed with the vault's own seeds — **then** CPIs into the registration program's `Initialize(github)`. See lifecycle diagram below. |
+| `withdraw` | `(amount: u64, github: String)` | user, vault, vault_state, application_account, application_program, system_program | Transfers `vault → user`, PDA-signed with the vault's own seeds — **then** CPIs into the registration program's `Initialize(github)`. See lifecycle diagram above. |
 | `close` | `()` | user, vault, vault_state (close = user), system_program | Sweeps whatever is left in `vault` to `user`, PDA-signed, then Anchor closes `vault_state` and refunds its rent to `user`. |
 
 ## Lifecycle of a vault, and the one CPI in it
@@ -72,17 +55,7 @@ program; the right branch belongs to the registration program and only exists be
 Read left to right — this is the order a user actually calls these in. The balance under each
 step is `vault`'s SOL after that instruction lands.
 
-```mermaid
-flowchart LR
-    A["1. initialize()<br/>creates vault_state<br/>stores both bumps<br/><b>vault: 0 ◎</b>"]
-    B["2. deposit(amount)<br/>user → vault<br/>signed by user directly<br/><b>vault: +amount ◎</b>"]
-    C["3. withdraw(amount, github)<br/>vault → user, PDA-signed<br/>+ CPI to registration ↓<br/><b>vault: −amount ◎</b>"]
-    D["4. close()<br/>vault → user, remainder<br/>vault_state closed → rent to user<br/><b>vault: 0 ◎</b>"]
-    E["registration program<br/>Initialize(github) creates<br/>application_account<br/>succeeds once per wallet, ever"]
-
-    A --> B --> C --> D
-    C -.->|CPI| E
-```
+![Vault lifecycle](assets/vault-lifecycle.png)
 
 Steps 1, 2 and 4 only ever move lamports. Step 3 does that **and** reaches across to a program
 we don't own — the only place in this program where a second program's state is created.
